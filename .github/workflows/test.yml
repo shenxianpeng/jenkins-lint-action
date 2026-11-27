@@ -1,0 +1,65 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  annotations:
+    name: Annotations (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        persist-credentials: false
+    - name: A clean Jenkinsfile passes
+      uses: ./
+      with:
+        inputs: tests/clean
+        advanced-security: false
+        annotations: true
+    - name: A finding fails
+      id: findings
+      continue-on-error: true
+      uses: ./
+      with:
+        inputs: tests/findings
+        advanced-security: false
+        annotations: true
+    - name: Check that it failed
+      shell: bash
+      env:
+        OUTCOME: ${{ steps.findings.outcome }}
+      run: test "$OUTCOME" = failure
+
+  sarif:
+    name: SARIF
+    # A pull request from a fork cannot upload to code scanning.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Upload the findings
+      id: lint
+      uses: ./
+      with:
+        inputs: tests/findings
+        fail-on-findings: false
+    - name: Check the report
+      env:
+        SARIF: ${{ steps.lint.outputs.sarif-file }}
+      run: jq -e '.runs[0].results | map(.ruleId) | index("script-injection")' "$SARIF"

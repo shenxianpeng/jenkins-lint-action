@@ -1,0 +1,80 @@
+name: jenkins-lint
+description: Check Jenkinsfiles for syntax errors and security issues, with results in code scanning
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  inputs:
+    description: Files and directories to check, separated by whitespace.
+    required: false
+    default: "."
+  version:
+    description: The jenkins-lint version, such as 2.1.0, or latest.
+    required: false
+    default: latest
+  persona:
+    description: regular, pedantic or auditor.
+    required: false
+    default: regular
+  ignore:
+    description: Rules to turn off, separated by commas, such as unpinned-library.
+    required: false
+    default: ""
+  advanced-security:
+    description: "Upload the results as SARIF to code scanning. Needs `security-events: write`."
+    required: false
+    default: "true"
+  annotations:
+    description: "Show the results as annotations instead. Needs `advanced-security: false`."
+    required: false
+    default: "false"
+  fail-on-findings:
+    description: Fail the job when there are errors or findings.
+    required: false
+    default: "true"
+  token:
+    description: Token for downloading jenkins-lint and verifying its attestation.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  sarif-file:
+    description: The SARIF report, when advanced-security is true.
+    value: ${{ steps.run.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install jenkins-lint
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/install.sh"'
+      env:
+        JL_VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ inputs.token }}
+
+    - name: Run jenkins-lint
+      id: run
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/run.sh"'
+      env:
+        JL_INPUTS: ${{ inputs.inputs }}
+        JL_PERSONA: ${{ inputs.persona }}
+        JL_IGNORE: ${{ inputs.ignore }}
+        JL_ADVANCED_SECURITY: ${{ inputs.advanced-security }}
+        JL_ANNOTATIONS: ${{ inputs.annotations }}
+
+    - name: Upload SARIF
+      if: steps.run.outputs.sarif-file != ''
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
+      with:
+        sarif_file: ${{ steps.run.outputs.sarif-file }}
+        category: jenkins-lint
+        token: ${{ inputs.token }}
+
+    - name: Fail on findings
+      if: steps.run.outputs.failed == 'true' && inputs.fail-on-findings == 'true'
+      shell: bash
+      run: |
+        echo "::error::jenkins-lint found errors or findings"
+        exit 1
