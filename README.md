@@ -24,13 +24,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: jenkinsci/jenkins-lint-action@v1
+      - uses: shenxianpeng/jenkins-lint-action@v1
 ```
 
 Findings show up in the Security tab and on the lines of a pull request. Code scanning on a private repository needs GitHub Advanced Security; without it, use annotations:
 
 ```yaml
-      - uses: jenkinsci/jenkins-lint-action@v1
+      - uses: shenxianpeng/jenkins-lint-action@v1
         with:
           advanced-security: false
           annotations: true
@@ -41,17 +41,19 @@ Findings show up in the Security tab and on the lines of a pull request. Code sc
 | Input | Default | Description |
 |---|---|---|
 | `inputs` | `.` | Files and directories to check, separated by whitespace. |
-| `version` | `latest` | The jenkins-lint version, such as `2.1.0`. |
-| `persona` | `regular` | `regular`, `pedantic` or `auditor`. |
-| `ignore` | | Rules to turn off, separated by commas, such as `unpinned-library`. |
+| `version` | `latest` | The jenkins-lint version, such as `2.4.0`. |
+| `persona` | | `regular`, `pedantic` or `auditor`. Overrides `persona` in `.jenkins-lint.yml`, which is `regular` when unset. |
+| `ignore` | | Rules to turn off, separated by commas, such as `unpinned-library`. Added to the rules ignored in `.jenkins-lint.yml`. |
 | `advanced-security` | `true` | Upload the results as SARIF to code scanning. |
 | `annotations` | `false` | Show the results as annotations instead. Needs `advanced-security: false`. |
 | `fail-on-findings` | `true` | Fail the job when there are errors or findings. |
 | `token` | `github.token` | Token for the download and the attestation check. |
 
+jenkins-lint reads the nearest [`.jenkins-lint.yml`](https://jenkinsci.github.io/jenkins-lint/configuration/) of each file, as it does locally, so the settings there apply in the action too. Inputs that are set win over the file.
+
 The `sarif-file` output is the path of the SARIF report.
 
-Pin a version, `version: 2.1.0`, to keep new rules from failing a build. Runs on Linux (x86_64, aarch64, i686, armv7), macOS and Windows runners.
+Pin a version, `version: 2.4.0`, to keep new rules from failing a build. Runs on Linux (x86_64, aarch64, i686, armv7), macOS and Windows runners.
 
 ## License
 

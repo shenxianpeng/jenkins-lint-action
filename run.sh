@@ -8,14 +8,18 @@ if [[ "${JL_ADVANCED_SECURITY}" == true && "${JL_ANNOTATIONS}" == true ]]; then
 fi
 
 read -r -a paths <<< "${JL_INPUTS}"
-args=(--persona "${JL_PERSONA}")
+# Pass only what was set, so that .jenkins-lint.yml applies otherwise.
+args=()
+if [[ -n "${JL_PERSONA}" ]]; then
+  args+=(--persona "${JL_PERSONA}")
+fi
 if [[ -n "${JL_IGNORE}" ]]; then
   args+=(--ignore "${JL_IGNORE}")
 fi
 
 if [[ "${JL_ADVANCED_SECURITY}" == true ]]; then
   sarif="${RUNNER_TEMP}/jenkins-lint.sarif"
-  jenkins-lint "${args[@]}" --output-format sarif "${paths[@]}" > "${sarif}"
+  jenkins-lint ${args[@]+"${args[@]}"} --output-format sarif "${paths[@]}" > "${sarif}"
   echo "sarif-file=${sarif}" >> "${GITHUB_OUTPUT}"
 fi
 
@@ -26,7 +30,7 @@ else
   format=full
 fi
 status=0
-jenkins-lint "${args[@]}" --output-format "${format}" "${paths[@]}" || status=$?
+jenkins-lint ${args[@]+"${args[@]}"} --output-format "${format}" "${paths[@]}" || status=$?
 
 if [[ "${status}" -eq 1 ]]; then
   echo "failed=true" >> "${GITHUB_OUTPUT}"

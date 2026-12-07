@@ -10,15 +10,15 @@ inputs:
     required: false
     default: "."
   version:
-    description: The jenkins-lint version, such as 2.1.0, or latest.
+    description: The jenkins-lint version, such as 2.4.0, or latest.
     required: false
     default: latest
   persona:
-    description: regular, pedantic or auditor.
+    description: regular, pedantic or auditor. Overrides persona in .jenkins-lint.yml.
     required: false
-    default: regular
+    default: ""
   ignore:
-    description: Rules to turn off, separated by commas, such as unpinned-library.
+    description: Rules to turn off, separated by commas, such as unpinned-library. Added to those in .jenkins-lint.yml.
     required: false
     default: ""
   advanced-security:

@@ -1,0 +1,2 @@
+# Pedantic also reports an image tag without a digest.
+persona: pedantic
