@@ -76,5 +76,5 @@ runs:
       if: steps.run.outputs.failed == 'true' && inputs.fail-on-findings == 'true'
       shell: bash
       run: |
-        echo "::error::jenkins-lint found errors or findings"
+        echo "jenkins-lint found errors or findings"
         exit 1
